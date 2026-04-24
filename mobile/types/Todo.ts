@@ -1,9 +1,10 @@
 export type TODO = {
-    id?: string
+    _id?: number
     task: string
     description: string
     priority: String
     user_id: number
+    complete?: boolean
 }
 
 export type GET_TODO_REQUEST = void

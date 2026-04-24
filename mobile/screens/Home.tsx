@@ -1,15 +1,21 @@
-import { StyleSheet, Text, View } from 'react-native'
-import React from 'react'
-import { Button, Card, TextInput } from 'react-native-paper'
+import { FlatList, RefreshControl, StyleSheet, Text, View } from 'react-native'
+import React, { useEffect } from 'react'
+import { Button, Card, IconButton, TextInput } from 'react-native-paper'
 import z from 'zod'
 import { CREATE_TODO_REQUEST } from '../types/Todo'
 import { Controller, useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useAddTodoMutation, useGetTodoQuery } from './../redux/todo.api'
+import { useAddTodoMutation, useGetTodoQuery, useLazyGetTodoQuery, useUpdateTodoMutation } from './../redux/todo.api'
+import { env } from '../config/env'
+import { Item } from 'react-native-paper/lib/typescript/components/Drawer/Drawer'
 
 const Home = () => {
     const [addtodo, { isLoading: addLoading }] = useAddTodoMutation()
-    const { data } = useGetTodoQuery()
+    // const { data } = useGetTodoQuery()
+    const [readTodo, { data, isLoading }] = useLazyGetTodoQuery()
+    const [updateTodo] = useUpdateTodoMutation()
+
+
     const Schema = z.object({
         task: z.string().min(3),
         description: z.string().min(3),
@@ -29,8 +35,13 @@ const Home = () => {
             console.log(error)
         }
     }
+
+    useEffect(() => {
+        readTodo()
+    }, [])
+
     return <>
-        <View style={{ padding: 20, marginTop: 20 }}>
+        <View style={{ padding: 20, marginTop: 20, flex: 3 }}>
             {/* <Card>
                 <Card.Content style={{ gap: 20 }}>
                     <TextInput onChangeText={val => setValue("task", val)} mode='outlined' placeholder='Enter Your Task' />
@@ -41,6 +52,7 @@ const Home = () => {
             </Card> */}
             <Card>
                 <Card.Content style={{ gap: 20 }}>
+                    <Text>{env.APP_URL}</Text>
                     {/* <Controller name='task' control={control}
                         render={({ field: { onChange, value } }) => <TextInput onChangeText={onChange} value={value} mode='outlined' placeholder='Enter Your Task' />} />
                     <TextInput onChangeText={val => setValue("description", val)} mode='outlined' placeholder='Enter Your Description' />
@@ -62,6 +74,25 @@ const Home = () => {
                     <Button onPress={handleSubmit(handleFormSubmit)} mode='contained'>Add Task</Button>
                 </Card.Content>
             </Card>
+
+            <FlatList
+                refreshControl={<RefreshControl refreshing={isLoading} onRefresh={readTodo} />}
+                data={data?.result}
+                renderItem={({ item }) => <Card style={{ marginVertical: 30, backgroundColor: item.complete ? "green" : "" }}>
+                    <Card.Title title={item.task} />
+                    <Card.Content style={{ flexDirection: 'row', justifyContent: "space-between", alignItems: 'center' }}>
+                        <View>
+                            <Text>{item.description}</Text>
+                        </View>
+                        <View style={{ flexDirection: "row" }}>
+                            <IconButton mode='contained' icon="check" />
+                            <IconButton mode='contained' icon="pencil" />
+                            <IconButton mode='contained' icon="trash-can" />
+                        </View>
+                    </Card.Content>
+                </Card>}
+                keyExtractor={item => item._id as unknown as string}
+            />
         </View>
     </>
 }
